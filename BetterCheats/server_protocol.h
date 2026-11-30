@@ -42,7 +42,9 @@ namespace BetterCheats::ServerProtocol
 	// stays silent.
 #define BC_MIN_SERVERUTILITY "0.20.0"
 	inline constexpr const char* kNoCapAnswer       = "This server needs ServerUtility " BC_MIN_SERVERUTILITY " or newer.";
-	inline constexpr const char* kNotOnThisBuild    = "Not available on this server's game build.";
+	inline constexpr const char* kCantYet           = "This server can't do this yet.";
+	// What servers before ServerUtility's reword send for the same refusal.
+	inline constexpr const char* kCantYetOld        = "Not available on this server's game build.";
 	inline constexpr const char* kNoAnswer          = "No answer from the server.";
 	inline constexpr const char* kTooManyWaiting    = "Still waiting for the server. Try again in a moment.";
 	inline constexpr const char* kNoReason          = "The server gave no reason.";

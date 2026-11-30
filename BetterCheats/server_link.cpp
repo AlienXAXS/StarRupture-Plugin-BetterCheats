@@ -210,7 +210,7 @@ namespace BetterCheats::ServerLink
 		// has changed.
 		void NoteRefusalLocked(const Protocol::Reply& reply, const char* op)
 		{
-			if (reply.reason == Protocol::kNotOnThisBuild && ServerListsLocked(op))
+			if ((reply.reason == Protocol::kCantYet || reply.reason == Protocol::kCantYetOld) && ServerListsLocked(op))
 				g_capStale = true;
 		}
 
@@ -678,7 +678,7 @@ namespace BetterCheats::ServerLink
 		case Cap::Got:
 		{
 			const Protocol::Handler handler = HandlerLocked(op);
-			return handler.version && handler.on ? std::string() : std::string(Protocol::kNotOnThisBuild);
+			return handler.version && handler.on ? std::string() : std::string(Protocol::kCantYet);
 		}
 		default:
 			// A server that never acknowledges the loader has none that can.
