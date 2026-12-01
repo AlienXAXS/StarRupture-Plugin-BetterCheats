@@ -2,3 +2,4 @@
 - Item Stack Sizes, rewritten: type a size, or pick x2, x5 or x10 of the default, per item, per category or for all items. Presets keep the multiples and old presets still load. "Only show changed" skips items that can't stack.
 - In someone else's game: weapon, drill, mining, Plant Pickup and building cheats don't apply. Their rows are greyed with the reason and come back in your own game.
 - Fixes: a world's cheat values (magazine and grenade sizes, machine power) no longer stay in effect after you load another world, save or server. Cheat settings are still kept for each save and come back after a RELOAD. Fly mode no longer leaves you passing through walls. The Self page buttons are fully visible.
+- Needs Mod Loader 1.24.0 or newer
