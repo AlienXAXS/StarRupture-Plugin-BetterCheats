@@ -314,7 +314,7 @@ namespace BetterCheats::Panels::Building
 
 		std::atomic<bool>        g_buildBenchesAnywhere{ false };
 
-		// What the detours read: the saved setting, unless Best Builder has the
+		// What the detours read: the saved setting, unless another mod has the
 		// feature. The saved setting itself is never changed.
 		bool WindowsAnywhereOn()
 		{
@@ -864,10 +864,10 @@ namespace BetterCheats::Panels::Building
 			// Unlock all buildings — only act on change so we don't spam CheckAvailableBuildings.
 			// Writing the flag alone is insufficient; the function must run to rebuild
 			// AvailableBuildings and fire the delegate that refreshes the build menu.
-			// While Best Builder has this feature, leave the keeper flag to it. If this
-			// plugin had written it, take that write back first, so Best Builder does not
+			// While another mod has this feature, leave the keeper flag to it. If this
+			// plugin had written it, take that write back first, so the other mod does not
 			// take it for the game's own value. The player's value applies again when
-			// Best Builder goes away.
+			// the other mod goes away.
 			if (Defer::DeferredTo("unlock-all-buildings"))
 				ReleaseValues();
 			else if (ServerLink::ServerOwns(ServerLink::Rows::UnlockAll))
@@ -997,11 +997,9 @@ namespace BetterCheats::Panels::Building
 		}
 
 		// Says why a row is greyed out, under its description.
-		void ControlledBy(IModLoaderImGui* imgui, const char* featureId)
+		void ControlledByOtherMod(IModLoaderImGui* imgui)
 		{
-			char text[96];
-			snprintf(text, sizeof(text), "Controlled by %s", Defer::PluginFor(featureId));
-			imgui->TextDisabled(text);
+			imgui->TextDisabled("Controlled by another mod");
 		}
 
 		// The row's description, wrapped to its column, under the title.
@@ -1064,7 +1062,7 @@ namespace BetterCheats::Panels::Building
 				"Lets you place buildings without having the resources for them.");
 			const bool noBuildCostDeferred = Defer::DeferredTo("no-build-cost");
 			if (noBuildCostDeferred)
-				ControlledBy(imgui, "no-build-cost");
+				ControlledByOtherMod(imgui);
 			HeldBack(imgui, Features::BuildFree);
 			ServerNote(imgui, Features::BuildFree, ServerLink::Rows::FreeCost, costAnswers);
 			imgui->TableSetColumnIndex(1);
@@ -1088,7 +1086,7 @@ namespace BetterCheats::Panels::Building
 				"Lets you place buildings that the stability check would otherwise refuse.");
 			const bool noStabilityDeferred = Defer::DeferredTo("no-stability-check");
 			if (noStabilityDeferred)
-				ControlledBy(imgui, "no-stability-check");
+				ControlledByOtherMod(imgui);
 			HeldBack(imgui, Features::BuildFree);
 			ServerNote(imgui, Features::BuildFree, ServerLink::Rows::FreeStability, !costAnswers);
 			imgui->TableSetColumnIndex(1);
@@ -1112,7 +1110,7 @@ namespace BetterCheats::Panels::Building
 				"Lets habitat windows be deconstructed while a wave has heated them. Other heated buildings stay protected.");
 			const bool deconstructDeferred = Defer::DeferredTo("deconstruct-windows");
 			if (deconstructDeferred)
-				ControlledBy(imgui, "deconstruct-windows");
+				ControlledByOtherMod(imgui);
 			HeldBack(imgui, Features::DeconstructWindows);
 			imgui->TableSetColumnIndex(1);
 			bool deconstructWindows = g_deconstructWindowsDuringWaves.load();
@@ -1132,7 +1130,7 @@ namespace BetterCheats::Panels::Building
 				"except players and drones in its collision box. "
 				"Applies to your own placements, also as a client. Other pieces keep the normal rules.");
 			if (anywhereDeferred)
-				ControlledBy(imgui, "build-anywhere");
+				ControlledByOtherMod(imgui);
 			HeldBack(imgui, Features::BuildAnywhere);
 			ServerNote(imgui, Features::BuildAnywhere, ServerLink::Rows::Windows, windowsAnswers);
 			imgui->TableSetColumnIndex(1);
@@ -1161,7 +1159,7 @@ namespace BetterCheats::Panels::Building
 				"wall slot even when a window, another piece or anything else is in it, except players and drones in its collision box. "
 				"Applies to your own placements, also as a client. Other pieces keep the normal rules.");
 			if (anywhereDeferred)
-				ControlledBy(imgui, "build-anywhere");
+				ControlledByOtherMod(imgui);
 			HeldBack(imgui, Features::BuildAnywhere);
 			ServerNote(imgui, Features::BuildAnywhere, ServerLink::Rows::Benches, !windowsAnswers);
 			imgui->TableSetColumnIndex(1);
@@ -1203,7 +1201,7 @@ namespace BetterCheats::Panels::Building
 				"Makes every building available in the build menu, without the research or reputation it needs.");
 			const bool unlockBuildingsDeferred = Defer::DeferredTo("unlock-all-buildings");
 			if (unlockBuildingsDeferred)
-				ControlledBy(imgui, "unlock-all-buildings");
+				ControlledByOtherMod(imgui);
 			HeldBack(imgui, Features::BuildUnlock);
 			ServerNote(imgui, Features::BuildUnlock, ServerLink::Rows::UnlockAll);
 			imgui->TableSetColumnIndex(1);
@@ -1234,7 +1232,7 @@ namespace BetterCheats::Panels::Building
 				"Makes every crafting recipe available, researched or not.");
 			const bool unlockRecipesDeferred = Defer::DeferredTo("unlock-all-recipes");
 			if (unlockRecipesDeferred)
-				ControlledBy(imgui, "unlock-all-recipes");
+				ControlledByOtherMod(imgui);
 			HeldBack(imgui, Features::BuildUnlock);
 			imgui->TableSetColumnIndex(1);
 			imgui->BeginDisabled(unlockRecipesDeferred);

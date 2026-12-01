@@ -130,17 +130,6 @@ namespace BetterCheats::Defer
 		}
 	}
 
-	// The plugin a feature is left to, or null when it has no row.
-	inline const char* PluginFor(const char* featureId)
-	{
-		for (size_t i = 0; i < kRows; ++i)
-		{
-			if (std::strcmp(kDeferTable[i].featureId, featureId) == 0)
-				return kDeferTable[i].plugin;
-		}
-		return nullptr;
-	}
-
 	// True while the feature is left to another plugin. Reads the cache only.
 	inline bool DeferredTo(const char* featureId)
 	{

@@ -384,7 +384,7 @@ static void OnEngineTick(float deltaSeconds)
 	BetterCheats::CheatMenu::TickPendingClose();
 	BetterCheats::CheatMenu::TickPendingOpen();
 
-	// Asks whether Best Builder is running and has each building feature
+	// Asks whether the deferring mod is running and has each building feature
 	// working in this game build, so those can be left to it. Game thread only; the answer is cached for
 	// the menu and the detours.
 	BetterCheats::Defer::Tick(GetTickCount64(), &IsPluginRunning, &ReadDeclaredFeatures);
