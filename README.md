@@ -228,6 +228,8 @@ Both keys can be rebound at runtime via the modloader's keybind settings, and th
 
 ## Installation
 
+You can install and update BetterCheats from the mod loader's Browse list. To install by hand instead:
+
 1. Download the latest release ZIP from the [Releases](../../releases) page: `BetterCheats_Plugin-Client-*.zip`
 
 2. Extract into your game's `Binaries\Win64\ModLoader\` folder. The ZIP contains a `Plugins\` folder, so the DLL lands in `ModLoader\Plugins\`.
