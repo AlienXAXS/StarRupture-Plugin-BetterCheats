@@ -236,13 +236,13 @@ You can install and update BetterCheats from the mod loader's Browse list. To in
 
 3. Launch the game, then press **F10** (default) in-game to open the menu.
 
-> **Requires ModLoader 1.24.0 or newer** ([StarRupture-ModLoader](https://github.com/AlienXAXS/StarRupture-ModLoader)) to be installed first. Build Windows Anywhere and Build Benches Anywhere find their game functions in the loader's version object map, which only 1.23.0 or newer carries for these options; an older loader leaves both options off. Machine power takes the size of one game structure from the same map, which only 1.24.0 or newer serves; an older loader leaves it off. Inventory slot sizing takes the parameters of one game widget function from it the same way; an older loader leaves just that part off. The item spawner's icons come from the loader's image library.
+> **Requires ModLoader 1.24.0 or newer** ([StarRupture-ModLoader](https://github.com/StarRupture-ModLoader/StarRupture-ModLoader)) to be installed first. Build Windows Anywhere and Build Benches Anywhere find their game functions in the loader's version object map, which only 1.23.0 or newer carries for these options; an older loader leaves both options off. Machine power takes the size of one game structure from the same map, which only 1.24.0 or newer serves; an older loader leaves it off. Inventory slot sizing takes the parameters of one game widget function from it the same way; an older loader leaves just that part off. The item spawner's icons come from the loader's image library.
 
 ---
 
 ## Troubleshooting
 
-Found a bug? [Report it on GitHub](https://github.com/AlienXAXS/StarRupture-Plugin-BetterCheats/issues) and attach your `ModLoader.log` (in `<game>\StarRupture\Binaries\Win64\ModLoader\Logs\`).
+Found a bug? [Report it on GitHub](https://github.com/StarRupture-ModLoader/StarRupture-Plugin-BetterCheats/issues) and attach your `ModLoader.log` (in `<game>\StarRupture\Binaries\Win64\ModLoader\Logs\`).
 
 - **Menu opens but is empty:** load into a save. In multiplayer, set `EnableCheatsInMultiplayer=true`.
 - **Toggle key does nothing:** check the keybind in the modloader settings -- it may have been rebound.
@@ -260,8 +260,8 @@ Requires Visual Studio 2022.
 Put the plugin next to `StarRupture-Plugin-SDK` and clone both with `--recursive`, so the game SDK submodules come along:
 
 ```
-git clone --recursive https://github.com/AlienXAXS/StarRupture-Plugin-SDK.git
-git clone --recursive https://github.com/AlienXAXS/StarRupture-Plugin-BetterCheats.git
+git clone --recursive https://github.com/StarRupture-ModLoader/StarRupture-Plugin-SDK.git
+git clone --recursive https://github.com/StarRupture-ModLoader/StarRupture-Plugin-BetterCheats.git
 ```
 
 ```
