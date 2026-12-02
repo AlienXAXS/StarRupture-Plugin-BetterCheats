@@ -21,7 +21,7 @@ on:
 
 jobs:
   release:
-    uses: AlienXAXS/StarRupture-Plugin-SDK/.github/workflows/plugin-release.yml@main
+    uses: StarRupture-ModLoader/StarRupture-Plugin-SDK/.github/workflows/plugin-release.yml@main
     with:
       plugin_name: TODO_PluginName          # e.g. Compass_Plugin
       solution_file: TODO_PluginName.sln    # e.g. Compass_Plugin.sln
