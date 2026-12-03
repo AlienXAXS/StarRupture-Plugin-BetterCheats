@@ -34,13 +34,19 @@ Available categories include:
 
 Many cheats remain active even after closing the menu, allowing continuous effects such as stat locks, power overrides, and world modifications.
 
+When you join someone else's game, your own settings for weapon Damage and Fire Rate, No Handheld Drill Overheat, Mining Boost, Plant Pickup, No Build Cost, No Stability Check and Unlock All Buildings no longer apply there, because nothing shows they take effect from your own game. Those rows are greyed out with the reason. Your saved settings are kept and still work in your own game.
+
+Version map: now gets its game data from the version object map (version map), so it keeps working after a game update. If an update moves something, only what needs it turns off until the version map is updated, and ModLoader.log says what.
+
+The version object map can switch a section off while the game runs. The section stops and puts back what it changed in the game for Movement, Weapons, Tools, Inventory (stack sizes and gatherables), Wave (the pause), Enemies (AI), Machine power and Unlock All Buildings. It does not put back Stats pins, Skills, Corporations, spawned items, the inventory grid size (it lives in the save), enemy one-hit-kill HP or queued wave actions. When the section is switched back on, your saved settings apply again once the world has finished loading. A section that was already off when the plugin loaded stays off until a RELOAD, including its hooks and keybinds.
+
 [size=4][b]Inventory[/b][/size]
 
 [img]https://raw.githubusercontent.com/{{REPO}}/{{TAG}}/images/inventory.png[/img]
 
 [list]
 [*][b]Grid size[/b] — any Columns x Rows from 8 x 8 to 40 x 40, also via [b]bc_invsize[/b]. Empty it before shrinking. Slots scale down to fit the frame (option, on by default); grids past 20 x 20 overflow.
-[*][b]Item Stack Sizes[/b] — raise stack caps from 1 to 9999: one global value, per category or per item. New stacks only, never lowers a cap. ✦ Ammo and each blueprint have their own row; a stack size you set for them in an earlier version has to be set again.
+[*][b]Item Stack Sizes[/b] — rewritten: type a size, or pick x2, x5 or x10 of the default, per item, per category or for all items. Presets keep the multiples and old presets still load. "Only show changed" skips items that can't stack. New stacks only, never lowers a cap. ✦ Ammo and each blueprint have their own row; a stack size you set for them in an earlier version has to be set again.
 [*][b]Plant Pickup[/b] — 1x to 5x from wild plants, mushrooms and rocks. Crops are not covered. ✦
 [/list]
 
@@ -95,7 +101,7 @@ The two "anywhere" options only relax the collision check, for your own placemen
 
 [size=4][b]Saved Presets ✦[/b][/size]
 
-Power, Self, Inventory (Item Stack Sizes), Movement, Skills, Tools and each weapon tab have a Saved Presets row: pick one to load, Save, Rename, Delete. Saving with a preset selected asks before it overwrites that preset; with none selected it makes a new one. Pick (none) to clear the selection; applying a built-in preset clears it too, so the next Save makes a new preset. On load, the saved preset that matches the current settings shows as selected, so Save can overwrite it right away. Up to 16 per page, shared by every save.
+Power, Self, Inventory (Item Stack Sizes), Movement, Skills, Tools and each weapon tab have a Saved Presets row: pick one to load, Save, Rename, Delete. Saving with a preset selected asks before it overwrites that preset; with none selected it makes a new one. Pick (none) to clear the selection; applying a built-in preset clears it too, so the next Save makes a new preset. On load, the saved preset that matches the current settings shows as selected, so Save can overwrite it right away. Up to 16 per page, shared by every save. Stack size presets keep your x2, x5 and x10 choices, presets from earlier versions still load, and a stack preset that can't be read says so and leaves your settings alone.
 
 [line]
 
@@ -109,9 +115,13 @@ This allows different saves to maintain different cheat configurations.
 
 Corporations Data Points and Skills are written to the save itself, so they stay if BetterCheats is removed.
 
+Fixed: a world's cheat values (magazine and grenade sizes, machine power) no longer stay in effect after you load another world, save or server. Cheat settings are still kept for each save and come back after a RELOAD. Fly mode no longer leaves you passing through walls. The Self page buttons are fully visible.
+
 [line]
 
 [size=5][b]Installation[/b][/size]
+
+You can now install and update it from the ModLoader's Browse list.
 
 [list=1]
 [*]Download the latest file from the [b]Files[/b] tab
