@@ -41,6 +41,8 @@ namespace BetterCheats::Panels::Enemies
 		{
 			ObjectRef<SDK::AMassEnemyCharacterBase> actor;
 			ObjectRef<SDK::UMassAgentComponent>     agent;
+			// The brain Disable AI has stopped since this entry was scanned.
+			ObjectRef<SDK::UBrainComponent>         stoppedBrain;
 		};
 
 		// Enemies are Mass Entity actors that pool in/out of existence constantly —
@@ -274,8 +276,9 @@ namespace BetterCheats::Panels::Enemies
 			return g_getFragmentDataPtr(entityManager, handle, g_healthFragmentStruct);
 		}
 
-		void EnforceDisableAI(SDK::AMassEnemyCharacterBase* actor, SDK::UMassAgentComponent* agent)
+		void EnforceDisableAI(SDK::AMassEnemyCharacterBase* actor, TrackedEnemy& enemy)
 		{
+			SDK::UMassAgentComponent* agent = enemy.agent.Get();
 			auto* aiController = static_cast<SDK::AAIController*>(actor->Controller);
 			auto* brain = aiController ? aiController->BrainComponent : nullptr;
 
@@ -299,8 +302,14 @@ namespace BetterCheats::Panels::Enemies
 				cache.brainTicked = brain->IsComponentTickEnabled();
 			}
 
-			if (brain)
+			// A ProcessEvent call, so once per brain per rescan: a new or
+			// recycled enemy gets a fresh entry, and the rescan catches a brain
+			// the game has started again.
+			if (brain && enemy.stoppedBrain.Get() != brain)
+			{
 				brain->SetComponentTickEnabled(false);
+				enemy.stoppedBrain.Set(brain);
+			}
 
 			BetterCheats::Fields::Store(BetterCheats::Fields::MassEnemyCharacterBase_AllowedAttackDistance, actor, 0.0f);
 			BetterCheats::Fields::Store(BetterCheats::Fields::MassEnemyCharacterBase_AllowedAttackConeHalfAngle, actor, 0.0f);
@@ -346,6 +355,9 @@ namespace BetterCheats::Panels::Enemies
 			}
 
 			g_attackRangeCache.clear();
+			// Switched on again before the next rescan, every brain is stopped anew.
+			for (TrackedEnemy& enemy : g_enemies)
+				enemy.stoppedBrain.Reset();
 		}
 
 		// Gives back the health of every lowered enemy that is still alive, still
@@ -535,7 +547,8 @@ namespace BetterCheats::Panels::Enemies
 		const bool anyEnabled  = disableAI || oneHitKill;
 
 		g_rescanTimer += deltaSeconds;
-		if (anyEnabled && (g_rescanTimer >= 0.25f || g_enemies.empty()))
+		// Throttled with an empty list too: each rescan walks every object.
+		if (anyEnabled && g_rescanTimer >= 0.25f)
 		{
 			g_rescanTimer = 0.0f;
 
@@ -561,7 +574,7 @@ namespace BetterCheats::Panels::Enemies
 
 		if (disableAI || oneHitKill)
 		{
-			for (const TrackedEnemy& enemy : g_enemies)
+			for (TrackedEnemy& enemy : g_enemies)
 			{
 				SDK::AMassEnemyCharacterBase* actor = enemy.actor.Get();
 				if (!actor)
@@ -569,7 +582,7 @@ namespace BetterCheats::Panels::Enemies
 
 				try
 				{
-					if (disableAI)   EnforceDisableAI(actor, enemy.agent.Get());
+					if (disableAI)   EnforceDisableAI(actor, enemy);
 					if (oneHitKill)  EnforceOneHitKill(actor, enemy.agent.Get());
 				}
 				catch (...)
