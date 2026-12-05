@@ -2,6 +2,7 @@
 
 #include "plugin_helpers.h"
 #include "object_ref.h"
+#include "cdo_retry.h"
 
 #include <cstdio>
 
@@ -13,25 +14,8 @@
 // Game thread only: ObjectWalker and ObjectProperties both touch GObjects.
 namespace BetterCheats
 {
-	// How long between lookups while a CDO or property hasn't resolved yet
-	// (class package not loaded, ability not granted yet).
-	// FindFirstObjectByName is a GObjects scan, too expensive to retry every
-	// tick.
-	constexpr float kCdoRetryInterval = 5.0f;
-
-	// Counts `retryCooldown` down and says whether a lookup is due now,
-	// restarting the countdown when it is. Each caller owns its own cooldown.
-	inline bool CdoRetryDue(float& retryCooldown, float deltaSeconds)
-	{
-		retryCooldown -= deltaSeconds;
-		if (retryCooldown > 0.0f)
-			return false;
-		retryCooldown = kCdoRetryInterval;
-		return true;
-	}
-
 	// FindFirstObjectByName, or null while the walker isn't ready yet.
-	// A GObjects scan: gate every call behind CdoRetryDue.
+	// A GObjects scan: gate every call behind CdoRetry::Due.
 	inline void* FindObjectByName(const char* objectName)
 	{
 		IPluginHooks* hooks = GetHooks();
@@ -52,10 +36,10 @@ namespace BetterCheats
 		PluginPropertyHandle    property      = nullptr;
 		bool                    ok            = false;
 		bool                    loggedMiss    = false;
-		float                   retryCooldown = 0.0f;
+		CdoRetry                retry;
 	};
 
-	// Retries every kCdoRetryInterval seconds until "Default__<className>"
+	// Retries (CdoRetry, cdo_retry.h) until "Default__<className>"
 	// and its named property both resolve, then keeps the result for as
 	// long as the CDO is still alive. A Blueprint class and its CDO are
 	// freed when their package unloads, so the cached CDO is checked on
@@ -71,10 +55,10 @@ namespace BetterCheats
 
 			// Unloaded since it was resolved. Look it up again straight away.
 			h.ok = false;
-			h.retryCooldown = 0.0f;
+			h.retry.Reset();
 		}
 
-		if (!CdoRetryDue(h.retryCooldown, deltaSeconds))
+		if (!h.retry.Due(deltaSeconds))
 			return nullptr;
 
 		IPluginHooks* hooks = GetHooks();

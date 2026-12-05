@@ -145,7 +145,7 @@ namespace BetterCheats::Panels::Tools
 		ObjectRef<SDK::UCrWeaponItemDataBase> g_toolCdo;
 		bool                                  g_toolCdoHeld      = false;   // g_toolCdo was set, so losing it needs a Forget
 		bool                                  g_toolCdoMissLogged = false;
-		float                                 g_toolCdoRetry     = 0.0f;
+		BetterCheats::CdoRetry                g_toolCdoRetry;
 		CdoFieldHandle                        g_coolingField;
 		bool                                  g_statApplied[kStatCount] = {};
 		float                                 g_appliedAmount[kStatCount] = {};
@@ -304,10 +304,10 @@ namespace BetterCheats::Panels::Tools
 					MarkUnapplied(s);
 				}
 				g_toolCdoHeld  = false;
-				g_toolCdoRetry = 0.0f;
+				g_toolCdoRetry.Reset();
 			}
 
-			if (!BetterCheats::CdoRetryDue(g_toolCdoRetry, deltaSeconds))
+			if (!g_toolCdoRetry.Due(deltaSeconds))
 				return nullptr;
 
 			auto* object = static_cast<SDK::UObject*>(BetterCheats::FindObjectByName(kToolCdoName));
@@ -323,6 +323,7 @@ namespace BetterCheats::Panels::Tools
 
 			auto* cdo = static_cast<SDK::UCrWeaponItemDataBase*>(object);
 			g_toolCdo.Set(cdo);
+			g_toolCdoRetry.Reset();
 			g_toolCdoHeld = true;
 			LOG_INFO("Tools: resolved '%s' -- mining damage %.2f, weak spot x%.2f, enemy damage %.2f, "
 			         "range %.2f, %.3f s between hits, aggro %.3f.",
@@ -451,7 +452,7 @@ namespace BetterCheats::Panels::Tools
 
 			g_toolCdo.Reset();
 			g_toolCdoHeld  = false;
-			g_toolCdoRetry = 0.0f;
+			g_toolCdoRetry.Reset();
 			g_coolingField = BetterCheats::CdoFieldHandle{};
 			g_toolEquipped.store(false);
 		}

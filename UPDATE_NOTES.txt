@@ -3,4 +3,5 @@
 - In someone else's game: weapon, drill, mining, Plant Pickup and building cheats don't apply. Their rows are greyed with the reason and come back in your own game.
 - Switching a cheat section off while playing now gives back what it changed (power, tool and weapon stats, movement, stack sizes, enemy AI, waves and wind). Switching it back on applies your saved settings again.
 - Fixes: a world's cheat values (magazine and grenade sizes, machine power) no longer stay in effect after you load another world, save or server. Cheat settings are still kept for each save and come back after a RELOAD. Fly mode no longer leaves you passing through walls. The Self page buttons are fully visible.
+- Less stutter: fewer and lighter background lookups while enemy cheats, stack sizes or weapon and tool stats are on. A value for something the game has not loaded yet can take up to 30 seconds to appear.
 - Needs Mod Loader 1.24.0 or newer

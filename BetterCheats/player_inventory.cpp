@@ -791,6 +791,7 @@ namespace BetterCheats::Panels::Inventory
 			ObjectRef<SDK::UAuItemDataBase> item;
 			SDK::FAssetData         assetData;         // re-resolve fresh before a write -- item_registry.h
 			std::string             uniqueName;        // item->UniqueItemName, the identity key
+			std::string             composeKey;        // StackComposeKey(uniqueName), built at scan time
 			std::string             name;              // display name
 			int                     originalMaxStack = 1;  // captured at scan time, the true base
 			bool                    canStack         = true; // StackingType != DoNotStack
@@ -841,6 +842,10 @@ namespace BetterCheats::Panels::Inventory
 		// Tick() (game thread) reads it every tick.
 		std::mutex                           g_overrideMutex;
 		std::unordered_map<std::string, int> g_stackOverrides;
+
+		// Advanced by every write to g_stackOverrides or g_categoryOverrides, so
+		// the apply pass copies them only after a change.
+		std::atomic<uint32_t> g_stackOverridesVersion{ 1 };
 
 		// Per-item compose state, game-thread only -- never touched from
 		// RenderImGui. `item` is set the first time ApplyStackSizes() visits an
@@ -1020,6 +1025,7 @@ namespace BetterCheats::Panels::Inventory
 				std::lock_guard<std::mutex> lock(g_overrideMutex);
 				g_stackOverrides[uniqueName] = value;
 			}
+			++g_stackOverridesVersion;
 			PersistStackOverrides();
 		}
 
@@ -1029,6 +1035,7 @@ namespace BetterCheats::Panels::Inventory
 				std::lock_guard<std::mutex> lock(g_overrideMutex);
 				g_stackOverrides.erase(uniqueName);
 			}
+			++g_stackOverridesVersion;
 			PersistStackOverrides();
 		}
 
@@ -1075,6 +1082,7 @@ namespace BetterCheats::Panels::Inventory
 				std::lock_guard<std::mutex> lock(g_categoryMutex);
 				g_categoryOverrides[static_cast<int>(category)] = value;
 			}
+			++g_stackOverridesVersion;
 			PersistCategoryOverrides();
 		}
 
@@ -1084,6 +1092,7 @@ namespace BetterCheats::Panels::Inventory
 				std::lock_guard<std::mutex> lock(g_categoryMutex);
 				g_categoryOverrides.erase(static_cast<int>(category));
 			}
+			++g_stackOverridesVersion;
 			PersistCategoryOverrides();
 		}
 
@@ -1201,6 +1210,7 @@ namespace BetterCheats::Panels::Inventory
 						if (entry.name.size() >= 9 && entry.name.compare(entry.name.size() - 9, 9, "Blueprint") == 0)
 							continue;
 						if (entry.uniqueName.empty()) continue;   // nothing to key an override against
+						entry.composeKey = StackComposeKey(entry.uniqueName);
 
 						auto known = g_stackOriginals.find(entry.uniqueName);
 						if (known != g_stackOriginals.end())
@@ -1214,7 +1224,7 @@ namespace BetterCheats::Panels::Inventory
 							// so the current value serves until the rescan that
 							// ApplySavedConfig requests captures the real one.
 							int original = BetterCheats::Fields::ValueOr(BetterCheats::Fields::AuItemDataBase_MaxStack, item);
-							const bool recovered = RecoverOriginal(StackComposeKey(entry.uniqueName), BetterCheats::Fields::ValueOr(BetterCheats::Fields::AuItemDataBase_MaxStack, item), original);
+							const bool recovered = RecoverOriginal(entry.composeKey, BetterCheats::Fields::ValueOr(BetterCheats::Fields::AuItemDataBase_MaxStack, item), original);
 							entry.originalMaxStack = original > 0 ? original : 1;
 							if (recovered)
 								g_stackOriginals[entry.uniqueName] = entry.originalMaxStack;
@@ -1294,15 +1304,23 @@ namespace BetterCheats::Panels::Inventory
 				return;
 
 			const int globalSize = g_stackSize.load();
-			std::unordered_map<std::string, int> overrides;
+
+			// This pass's own copies, refreshed only after a write. The version is
+			// read first, so a write that lands during the copy is picked up next tick.
+			static std::unordered_map<std::string, int> overrides;
+			static std::unordered_map<int, int>         categoryOverrides;
+			static uint32_t                             copiedVersion = 0;
+			if (const uint32_t version = g_stackOverridesVersion.load(); version != copiedVersion)
 			{
-				std::lock_guard<std::mutex> lock(g_overrideMutex);
-				overrides = g_stackOverrides;
-			}
-			std::unordered_map<int, int> categoryOverrides;
-			{
-				std::lock_guard<std::mutex> lock(g_categoryMutex);
-				categoryOverrides = g_categoryOverrides;
+				{
+					std::lock_guard<std::mutex> lock(g_overrideMutex);
+					overrides = g_stackOverrides;
+				}
+				{
+					std::lock_guard<std::mutex> lock(g_categoryMutex);
+					categoryOverrides = g_categoryOverrides;
+				}
+				copiedVersion = version;
 			}
 
 			try
@@ -1330,10 +1348,9 @@ namespace BetterCheats::Panels::Inventory
 					state.item.Set(item);
 
 					float valueF = static_cast<float>(BetterCheats::Fields::ValueOr(BetterCheats::Fields::AuItemDataBase_MaxStack, item));
-					const std::string key = StackComposeKey(e.uniqueName);
 
 					const float before = valueF;
-					BetterCheats::ApplyComposedRow(state.composed, item, valueF, key, active,
+					BetterCheats::ApplyComposedRow(state.composed, item, valueF, e.composeKey, active,
 						static_cast<float>(desired), BetterCheats::ComposedAttribute::Mode::Absolute,
 						static_cast<float>(kStackFloor), static_cast<float>(kStackCeiling));
 					if (valueF == before)
@@ -1673,6 +1690,7 @@ namespace BetterCheats::Panels::Inventory
 							else           g_stackOverrides[e.uniqueName] = ClampStackValue(value);
 						}
 					}
+					++g_stackOverridesVersion;
 
 					PersistGlobalTier();
 					PersistCategoryOverrides();
@@ -2580,6 +2598,7 @@ namespace BetterCheats::Panels::Inventory
 			}
 			std::lock_guard<std::mutex> lock(g_overrideMutex);
 			g_stackOverrides = std::move(loaded);
+			++g_stackOverridesVersion;
 		}
 
 		{
@@ -2606,6 +2625,7 @@ namespace BetterCheats::Panels::Inventory
 			}
 			std::lock_guard<std::mutex> lock(g_categoryMutex);
 			g_categoryOverrides = std::move(loaded);
+			++g_stackOverridesVersion;
 		}
 
 		// Hand every item its original MaxStack back first, the same way as

@@ -297,7 +297,7 @@ namespace BetterCheats::Panels::Weapons
 		// SEH-guarded POD copies, because the layout is unverified until a throw.
 		// ---------------------------------------------------------------------
 		constexpr float kThrowProbeWindowSeconds = 12.0f;  // fuse is 4 s, plus margin
-		// The projectile is gone about 4.5 s after the throw, so the 5 s CdoRetryDue
+		// The projectile is gone about 4.5 s after the throw, so the CdoRetry backoff
 		// gate would miss it. Scans run only while armed and stop once one is held.
 		constexpr float kThrowProbeScanInterval  = 0.5f;
 		constexpr int   kThrowProbeMaxScans      = 24;     // per window
@@ -1051,7 +1051,7 @@ namespace BetterCheats::Panels::Weapons
 			ObjectRef<SDK::UCrWeaponItemDataBase> baseCdo;
 			bool        baseResolved        = false;
 			bool        baseLoggedMiss      = false;
-			float       baseRetryCooldown   = 0.0f;
+			BetterCheats::CdoRetry baseRetry;
 			float       baseDamage          = 0.0f;
 			float       baseRoundsPerMinute = 0.0f;   // seconds between shots, not literal RPM -- see RealBaseForAttr
 			float       baseMagazine        = 0.0f;
@@ -1925,7 +1925,7 @@ namespace BetterCheats::Panels::Weapons
 		// whether it's currently equipped -- profile.raw IS the CDO's object name
 		// already, so this needs only FindFirstObjectByName, the same mechanism
 		// ResolveCdoField (cdo_lookup.h) uses. Cached forever once found (base stats
-		// don't change at runtime); re-resolved, at the same retry cadence, if the
+		// don't change at runtime); re-resolved, with the same retry rule, if the
 		// CDO's package is ever unloaded out from under it. A grenade profile's
 		// `raw` is a UCrGrenadeWeaponItemDataBase CDO, which upcasts to
 		// UCrWeaponItemDataBase* safely (see the class comment above
@@ -1934,13 +1934,14 @@ namespace BetterCheats::Panels::Weapons
 		//
 		// Game thread only (ObjectWalker touches GObjects). Called from Tick()
 		// for every profile in g_profiles, not just the active one -- cheap: once
-		// resolved, ObjectRef::Get() is a slot check, not a scan.
+		// resolved, ObjectRef::Get() is a slot check, not a scan, and unresolved
+		// ones back off and take turns (cdo_retry.h).
 		void ResolveWeaponBaseFields(Profile& profile, float deltaSeconds)
 		{
 			if (profile.baseCdo.Get())
 				return;   // resolved and still alive -- nothing to refresh
 
-			if (!CdoRetryDue(profile.baseRetryCooldown, deltaSeconds))
+			if (!profile.baseRetry.Due(deltaSeconds))
 				return;
 
 			void* object = FindObjectByName(profile.raw.c_str());
@@ -1957,6 +1958,7 @@ namespace BetterCheats::Panels::Weapons
 
 			auto* cdo = static_cast<SDK::UCrWeaponItemDataBase*>(object);
 			profile.baseCdo.Set(cdo);
+			profile.baseRetry.Reset();
 			profile.baseDamage          = BetterCheats::Fields::ScalableOr(BetterCheats::Fields::AuWeaponItemDataBase_BaseDamage, cdo);
 			profile.baseRoundsPerMinute = BetterCheats::Fields::ScalableOr(BetterCheats::Fields::AuWeaponItemDataBase_RoundsPerMinute, cdo);
 			profile.baseMagazine        = BetterCheats::Fields::ScalableOr(BetterCheats::Fields::AuWeaponItemDataBase_BaseMagazine, cdo);
@@ -2068,8 +2070,8 @@ namespace BetterCheats::Panels::Weapons
 			EnsureBuiltInProfiles();
 
 			// Every profile, not just the active one -- see ResolveWeaponBaseFields.
-			// Cheap once resolved; still cheap unresolved, since it's cooldown-gated
-			// the same way the grenade-globals resolver above is.
+			// Cheap once resolved; unresolved lookups back off and take turns
+			// (cdo_retry.h).
 			for (Profile& p : g_profiles)
 				ResolveWeaponBaseFields(p, deltaSeconds);
 		}

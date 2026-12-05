@@ -5,6 +5,7 @@
 #include "aob_resolver.h"
 #include "session_config.h"
 #include "game_context.h"
+#include "cdo_retry.h"
 #include "server_link.h"
 #include "cheat_menu.h"
 #include "player_attributes.h"
@@ -331,6 +332,7 @@ static void OnAfterWorldEndPlay(SDK::UWorld* /*world*/, const char* name)
 static void OnWorldBeginPlay(SDK::UWorld* /*world*/)
 {
 	BetterCheats::GameContext::SetBetweenWorlds(false);
+	++BetterCheats::g_cdoLookupGate.world;
 	// With no session loaded yet, a choice made here would not be held, so a
 	// later re-apply would lose it. A save that loads afterwards replaces this.
 	if (!BetterCheats::SessionConfig::IsLoaded())
@@ -372,6 +374,7 @@ static void OnEngineTick(float deltaSeconds)
 {
 	// Shutdown asks for the game thread even when no feature tick has run.
 	BetterCheats::RecordGameThread();
+	++BetterCheats::g_cdoLookupGate.frame;
 
 	// Applies a pending Escape/Q close request. Must run here, on the game
 	// tick, never from inside the panel's own render callback -- see
